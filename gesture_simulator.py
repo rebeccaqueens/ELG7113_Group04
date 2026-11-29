@@ -17,16 +17,23 @@ from scipy.spatial.transform import Rotation
 # based on plotting the area in which the arm can move
 robotBaseHeight = 1 # [m]  # [m] 
 arm_rot = 0.1 # 0.29 [rad] -> this is the rotation along the y-axis of each arm 
-spacing = 0.3 + (robotBaseHeight * math.tan(arm_rot)) # [m] 
+spacing = 0.40033467208545054 # 0.3 + (robotBaseHeight * math.tan(arm_rot)) # [m] 
 angle = math.asin(spacing/0.6) # [rad] -> this is the rotation along the z-axis 
+left_yaw_offset = 0.7304762564496378
+right_yaw_offset = 0.0
 
 # half the actual width length and height of the skin 
 skin_height = 0.01 # [m]
 skin_width_x = 0.25 # [m]
-skin_width_y = 0.30 # [m] 
-skinPosX = 0.6 * math.cos(angle) # [m] 
-skinPosY = spacing - 0.6 * math.sin(angle) # [m] 
-skinPosZ = 0.744 # raise the skin on a fake table -> this is calculated using code that calculates the lowest amount of error   
+skin_width_y = 0.30 # [m]
+
+skinPosX = 0.44691403012910075
+skinPosY = 0.0
+skinPosZ = 0.744
+
+#skinPosX = 0.6 * math.cos(angle) # [m] 
+#skinPosY = spacing - 0.6 * math.sin(angle) # [m] 
+#skinPosZ = 0.744 # raise the skin on a fake table -> this is calculated using code that calculates the lowest amount of error   
 
 
 #manually excel calculated values - fix this so it calcs every turn???
@@ -627,35 +634,22 @@ def run(gesture_requests, report_result):
 
     #ROBOTIC SIMULATION ----------------------------------------------------------------------
 
-
-    mirrored_path = project / "mirrored_robot" / "mirrored.urdf"
-
-    if not mirrored_path.is_file():
-        raise FileNotFoundError(mirrored_path)
-
-    # Prepare collision boxes for the mirrored model too.
-    # Its mirrored meshes use their own coordinates, so do not reuse the
-    # original arm_4 shaft coordinates on this different model.
-    mirrored_path = make_model(mirrored_path, "mirrored_resolved.urdf", shaft_only=False)
-
-    # Original arm at positive Y.
     robot_id = p.loadURDF(
         str(original_path),
-        basePosition=[0, -spacing, skinPosZ + robotBaseHeight*2], #make the 'top' of the support one full space above the skin
+        basePosition=[0, -spacing, skinPosZ + 2 * robotBaseHeight],
         baseOrientation=p.getQuaternionFromEuler(
-            [-arm_rot, math.pi,  math.pi +math.pi/2 + angle]
+            [-arm_rot, math.pi, -math.pi / 2 + left_yaw_offset]
         ),
-        useFixedBase=True
+        useFixedBase=True,
     )
 
-    # Mirrored arm at negative Y.
     robot_id_2 = p.loadURDF(
-        str(mirrored_path),
-        basePosition=[0, spacing, skinPosZ + robotBaseHeight*2],
+        str(original_path),
+        basePosition=[0, spacing, skinPosZ + 2 * robotBaseHeight],
         baseOrientation=p.getQuaternionFromEuler(
-            [-arm_rot, math.pi, -math.pi +math.pi/2 - angle]
+            [-arm_rot, math.pi, -math.pi / 2 + right_yaw_offset]
         ),
-        useFixedBase=True
+        useFixedBase=True,
     )
 
     # Colour the entire second robot green, including its base.
@@ -666,19 +660,6 @@ def run(gesture_requests, report_result):
             rgbaColor=[0.0, 0.8, 0.0, 1.0]
         )
 
-    # Slightly bend the second arm away from its default pose.
-    # Add 10 degrees to every rotational joint of the second robot.
-    for joint in range(p.getNumJoints(robot_id_2)):
-        info = p.getJointInfo(robot_id_2, joint)
-
-        if info[2] == p.JOINT_REVOLUTE:
-            current_angle = p.getJointState(robot_id_2, joint)[0]
-            new_angle = current_angle + math.radians(25)
-
-            if info[8] <= info[9]:
-                new_angle = float(np.clip(new_angle, info[8], info[9]))
-
-            p.resetJointState(robot_id_2, joint, new_angle)
 
 
     p.resetDebugVisualizerCamera(
@@ -719,15 +700,19 @@ def run(gesture_requests, report_result):
     checker_client = p.connect(p.DIRECT)
     try:
         left = Arm("Left", robot_id, original_path, 42)
-        right = Arm("Right", robot_id_2, mirrored_path, 43)
-        g1_starts = saved_starts.get("G1", [])
-        if not g1_starts or len(g1_starts[0]["arms"]) != 2:
-            raise ValueError("The JSON needs a saved G1 start for both arms.")
+        right = Arm("Right", robot_id_2, original_path, 43)
+        #start at the confirmed working g1 start position 
+        g1_path = Path(__file__).resolve().parent / "g1_joint_trajectory.json"
+        verified_g1 = json.loads(g1_path.read_text(encoding="utf-8"))
+        g1_arms = verified_g1["config"]["arms"]
+        if len(g1_arms) != 2:
+            raise ValueError("The verified G1 file must contain both arms.")
 
+        saved_starts["G1"] = [{"reference_frame": 0, "arms": g1_arms}]
         startup = []
-        for arm, saved in zip((left, right), g1_starts[0]["arms"]):
+        for arm, saved in zip((left, right), g1_arms):
             q = np.asarray(saved["joint_values"], dtype=float)
-
+            
             if (
                 saved["joint_indices"] != list(arm.joints)
                 or q.shape != (len(arm.joints),)
@@ -761,13 +746,8 @@ def run(gesture_requests, report_result):
         right_start_y = left_start_y - y_diff
         right_start_z = left_start_z 
     
-        left_start = [left_start_x,
-                      left_start_y,
-                      left_start_z]
-        # right position moved based on the initial start position from each downloaded kinematics
-        right_start = [right_start_x,
-                       right_start_y,
-                       right_start_z]
+        left_start = g1_arms[0]["xyz"]
+        right_start = g1_arms[1]["xyz"]
     
         print("Left starting XYZ:", left_start)
         print("Right starting XYZ:", right_start)
@@ -820,10 +800,10 @@ def run(gesture_requests, report_result):
             for entry in saved_starts.get(gesture_name, []):
                 saved_arms = entry["arms"]
                 left_trajectory, left_labels = build_trajectory(
-                    left, 1, saved_arms[0]["xyz"], [gesture_name]
+                    left, 15, saved_arms[0]["xyz"], [gesture_name]
                 )
                 right_trajectory, gesture_right_labels = build_trajectory(
-                    right, 15, saved_arms[1]["xyz"], [gesture_name]
+                    right, 1, saved_arms[1]["xyz"], [gesture_name]
                 )
                 steps = plan_start_transition(
                     arms, saved_arms, (left_trajectory[0], right_trajectory[0])

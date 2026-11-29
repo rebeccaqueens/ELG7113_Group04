@@ -13,17 +13,19 @@ from scipy.spatial.transform import Rotation
 #global values
 #0.6 m is a good location for the skin when the arm is perpendicular to the y axis
 # based on plotting the area in which the arm can move
-robotBaseHeight = 1 # [m]  # [m] 
+robotBaseHeight = 1.0 # [m]  # [m] 
 arm_rot = 0.1 # 0.29 [rad] -> this is the rotation along the y-axis of each arm 
-spacing = 0.3 + (robotBaseHeight * math.tan(arm_rot)) # [m] 
+spacing = 0.40033467208545054 #0.3 + (robotBaseHeight * math.tan(arm_rot)) # [m] 
 angle = math.asin(spacing/0.6) # [rad] -> this is the rotation along the z-axis 
+left_yaw_offset = 0.7304762564496378
+right_yaw_offset = 0.0 
 
 # half the actual width length and height of the skin 
 skin_height = 0.01 # [m]
 skin_width_x = 0.25 # [m]
 skin_width_y = 0.30 # [m] 
-skinPosX = 0.6 * math.cos(angle) # [m] 
-skinPosY = spacing - 0.6 * math.sin(angle) # [m] 
+skinPosX = 0.44691403012910075 # 0.6 * math.cos(angle) # [m] 
+skinPosY = 0.0#spacing - 0.6 * math.sin(angle) # [m] 
 skinPosZ = 0.744 # raise the skin on a fake table -> this is calculated using code that calculates the lowest amount of error   
 
 
@@ -225,34 +227,22 @@ p.setGravity(0, 0, 0)
 #ROBOTIC SIMULATION ----------------------------------------------------------------------
 
 
-mirrored_path = project / "mirrored_robot" / "mirrored.urdf"
-
-if not mirrored_path.is_file():
-    raise FileNotFoundError(mirrored_path)
-
-# Prepare collision boxes for the mirrored model too.
-# Its mirrored meshes use their own coordinates, so do not reuse the
-# original arm_4 shaft coordinates on this different model.
-mirrored_path = make_model(mirrored_path, "mirrored_resolved.urdf", shaft_only=False)
-
-# Original arm at positive Y.
 robot_id = p.loadURDF(
     str(original_path),
-    basePosition=[0, -spacing, skinPosZ + robotBaseHeight*2], #make the 'top' of the support one full space above the skin
+    basePosition=[0, -spacing, skinPosZ + 2 * robotBaseHeight],
     baseOrientation=p.getQuaternionFromEuler(
-        [-arm_rot, math.pi,  math.pi +math.pi/2 + angle]
+        [-arm_rot, math.pi, -math.pi / 2 + left_yaw_offset]
     ),
-    useFixedBase=True
+    useFixedBase=True,
 )
 
-# Mirrored arm at negative Y.
 robot_id_2 = p.loadURDF(
-    str(mirrored_path),
-    basePosition=[0, spacing, skinPosZ + robotBaseHeight*2],
+    str(original_path),
+    basePosition=[0, spacing, skinPosZ + 2 * robotBaseHeight],
     baseOrientation=p.getQuaternionFromEuler(
-        [-arm_rot, math.pi, -math.pi +math.pi/2 - angle]
+        [-arm_rot, math.pi, -math.pi / 2 + right_yaw_offset]
     ),
-    useFixedBase=True
+    useFixedBase=True,
 )
 
 # Colour the entire second robot green, including its base.
@@ -651,31 +641,25 @@ def print_gesture_results(arm, labels):
 
 try:
     left = Arm("Left", robot_id, original_path, 42)
-    right = Arm("Right", robot_id_2, mirrored_path, 43)
-    # Independent starting points 10 cm apart on the skin.
-    # These are chosen placements; the averaged files do not retain the
-    # recorded separation between the two tools.
-    # left tool, arbitrary start position on the skin
-    left_start_x = skinPosX + x_diff/2 #skin_width_x - 0.1
-    left_start_y = skinPosY + y_diff/2 #skin_width_y / 2
-    left_start_z = skin_top_z + z_diff
+    right = Arm("Right", robot_id_2, original_path, 43)
 
-    right_start_x = left_start_x - x_diff
-    right_start_y = left_start_y - y_diff
-    right_start_z = left_start_z 
-    
-    left_start = [left_start_x,
-                  left_start_y,
-                  left_start_z]
-    # right position moved based on the initial start position from each downloaded kinematics
-    right_start = [right_start_x,
-                   right_start_y,
-                   right_start_z]
-    
-    # Recorded RIGHT motion goes to the LEFT robot
-    left_trajectory, labels = build_trajectory(left, 1, left_start)
-    # Recorded LEFT motion goes to the RIGHT robot
-    right_trajectory, right_labels = build_trajectory(right, 15, right_start)
+    g1_path = Path(__file__).resolve().parent / "g1_joint_trajectory.json"
+    verified_g1 = json.loads(g1_path.read_text(encoding="utf-8"))
+    left_saved, right_saved = verified_g1["config"]["arms"]
+
+    for arm, saved in ((left, left_saved), (right, right_saved)):
+        if list(arm.joints) != saved["joint_indices"]:
+            raise ValueError(f"{arm.name}: joint indices differ from the tested model.")
+        for joint, value in zip(arm.joints, saved["joint_values"]):
+            p.resetJointState(arm.robot, joint, float(value))
+
+    left_start = left_saved["xyz"]
+    right_start = right_saved["xyz"]
+
+    left_trajectory, labels = build_trajectory(left, 15, left_start)
+    right_trajectory, right_labels = build_trajectory(right, 1, right_start)
+
+
     
     print("Left starting XYZ:", left_start)
     print("Right starting XYZ:", right_start)
@@ -683,11 +667,11 @@ try:
 
     saved_starts = {}
     gesture_start_frames = set()
-    start_frame = 0
+    frame_offset = 0
 
     for label in gesture_order:
-        gesture_start_frames.add(start_frame)
-        start_frame += len(gestures[label])
+        gesture_start_frames.add(frame_offset)
+        frame_offset += len(gestures[label])
     
     paired_rejections = 0
     playback_start = time.monotonic()
@@ -703,8 +687,12 @@ try:
             target_xyz = row[1:4]
             target_rotation = Rotation.from_quat(row[4:8])
             preferred = np.array([p.getJointState(arm.robot, j)[0] for j in arm.joints])
-            candidate, clipped, attempts, message = arm.find_safe_ik(
-                target_xyz, target_rotation, preferred)
+            if frame == 0:
+                candidate, clipped, attempts, message = preferred, False, 0, ""
+            else:
+                candidate, clipped, attempts, message = arm.find_safe_ik(
+                    target_xyz, target_rotation, preferred
+                )
             arm.total_attempts += attempts
             if candidate is None:
                 arm.ik_failures += 1
@@ -726,8 +714,6 @@ try:
                     p.resetJointState(arm.robot, joint, float(value))
         finally:
             p.configureDebugVisualizer(p.COV_ENABLE_RENDERING, 1)
-
-        # Save only the first accepted start for each gesture label.
         label = labels[frame]
         if frame in gesture_start_frames and label not in saved_starts:
             saved_starts[label] = [{
@@ -742,24 +728,14 @@ try:
                     for arm, row, candidate, _ in plans
                 ],
             }]
-
         for arm, row, candidate, clipped in plans:
-            state = p.getLinkState(
-                arm.robot, arm.tool_tip, computeForwardKinematics=True
-            )
+            state = p.getLinkState(arm.robot, arm.tool_tip, computeForwardKinematics=True)
             position_error = np.linalg.norm(np.array(state[4]) - row[1:4]) * 1000
             orientation_error = np.degrees((
-                Rotation.from_quat(row[4:8]).inv()
-                * Rotation.from_quat(state[5])
-            ).magnitude())
-            arm.results.append({
-                "frame": frame,
-                "position_error_mm": position_error,
-                "orientation_error_deg": orientation_error,
-                "limits_clipped": clipped,
-                "joint_targets": candidate.copy(),
-            })
-
+                Rotation.from_quat(row[4:8]).inv() * Rotation.from_quat(state[5])).magnitude())
+            arm.results.append({"frame": frame, "position_error_mm": position_error,
+                                "orientation_error_deg": orientation_error,
+                                "limits_clipped": clipped, "joint_targets": candidate.copy()})
     print("\nPaired frames rejected (both arms held):", paired_rejections)
     print_summary(left, labels)
     print_summary(right, labels)
@@ -769,14 +745,14 @@ try:
     print_summary(left, labels)
     print_summary(right, right_labels)
 
-    # Print the per-gesture tables for both arms.
+# Print the per-gesture tables for both arms.
     print_gesture_results(left, labels)
     print_gesture_results(right, right_labels)
 
-
-    starts_path = Path(__file__).resolve().parent / "gesture_start_poses.json"
-    starts_path.write_text(json.dumps(saved_starts, indent=2), encoding="utf-8")
-    print(f"Saved gesture starts to: {starts_path}")
+    if saved_starts:
+        starts_path = Path(__file__).resolve().parent / "gesture_start_poses.json"
+        starts_path.write_text(json.dumps(saved_starts, indent=2), encoding="utf-8")
+        print(f"Saved gesture starts to: {starts_path}")
 
     missing = sorted(set(gesture_order) - saved_starts.keys())
     if missing:

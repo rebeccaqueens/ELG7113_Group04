@@ -8,8 +8,8 @@ Simulation Code:
 -> AverageGestureBothArms.py - averaging each gesture from all kinematics to output the folder: averaged_gestures; this contains one excel file containing the averaged kinematics of each gesture 
 
 -> SimulationCode.py - code using one robotic arm with build in gestures for testing
--> SimulationBothArms.py - code using two mirrored robotic sim arms and build in gestures for testing 
-
+-> SimulationBothArms.py - code using two robotic sim arms and build in gestures for testing 
+(this will export gesture_start_poses.json that will help the robot reset if too many positions are rejected from the gesture recognizer) 
 
 Connected Code: 
 -> run_gesture_simulation.py (connection) 
