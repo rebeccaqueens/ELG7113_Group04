@@ -1,0 +1,68 @@
+Paired frames rejected (both arms held): 69
+
+Left arm:
+Total IK attempts: 8455
+Frames moved: 986
+Frames with no acceptable IK: 69
+Frames held because the other arm failed: 0
+Mean position error: 0.049 mm
+Maximum position error: 0.975 mm
+Location of maximum position error: gesture G2
+Mean orientation error: 0.004 degrees
+Frames with clipped joint targets: 112
+
+Right arm:
+Total IK attempts: 1044
+Frames moved: 986
+Frames with no acceptable IK: 0
+Frames held because the other arm failed: 69
+Mean position error: 0.043 mm
+Maximum position error: 0.875 mm
+Location of maximum position error: gesture G1
+Mean orientation error: 0.002 degrees
+Frames with clipped joint targets: 99
+Total runtime: 40.14 minutes
+Gripper angles are present in the CSVs; this model's grippers are not actuated here.
+
+Left arm:
+Total IK attempts: 8455
+Frames moved: 986
+Frames with no acceptable IK: 69
+Frames held because the other arm failed: 0
+Mean position error: 0.049 mm
+Maximum position error: 0.975 mm
+Location of maximum position error: gesture G2
+Mean orientation error: 0.004 degrees
+Frames with clipped joint targets: 112
+
+Right arm:
+Total IK attempts: 1044
+Frames moved: 986
+Frames with no acceptable IK: 0
+Frames held because the other arm failed: 69
+Mean position error: 0.043 mm
+Maximum position error: 0.875 mm
+Location of maximum position error: gesture G1
+Mean orientation error: 0.002 degrees
+Frames with clipped joint targets: 99
+
+LEFT ARM — RESULTS BY GESTURE
+Gesture    Requested   Executed   Accepted (%)   Mean pos (mm)   Mean ori (deg)
+-------------------------------------------------------------------------------
+G1                57         57          100.0           0.019            0.001
+G5                90         32           35.6           0.146            0.005
+G8               189        189          100.0           0.009            0.000
+G9               186        186          100.0           0.013            0.001
+G2               249        238           95.6           0.155            0.014
+G6               284        284          100.0           0.007            0.000
+
+RIGHT ARM — RESULTS BY GESTURE
+Gesture    Requested   Executed   Accepted (%)   Mean pos (mm)   Mean ori (deg)
+-------------------------------------------------------------------------------
+G1                57         57          100.0           0.017            0.002
+G5                90         32           35.6           0.008            0.001
+G8               189        189          100.0           0.005            0.000
+G9               186        186          100.0           0.085            0.002
+G2               249        238           95.6           0.008            0.000
+G6               284        284          100.0           0.080            0.005
+Simulation video saved to: C:\Users\rrebe\OneDrive - University of Ottawa\Documents\GitHub\ELG7113_Group04\prediction_results\pybullet_simulation.mp4

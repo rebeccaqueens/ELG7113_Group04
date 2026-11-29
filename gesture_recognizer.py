@@ -97,7 +97,7 @@ def iter_predictions():
         # FIND VIDEO
         # ==================================================
 
-        VIDEO_PATH = PROJECT_DIR / "video" / "Suturing_B001_capture1.avi"
+        VIDEO_PATH = PROJECT_DIR / "video" / "Suturing_H001_capture1.avi"
 
         if not VIDEO_PATH.is_file():
             raise FileNotFoundError(f"Video file missing: {VIDEO_PATH}")

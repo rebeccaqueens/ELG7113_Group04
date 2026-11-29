@@ -67,11 +67,12 @@ FILTER_TO_SUTURING_GESTURES = True
 PROJECT_DIR = Path(__file__).resolve().parent
 
 ROOT_DIR = PROJECT_DIR.parent
+JIGSAWS_ROOT = PROJECT_DIR / "video"
 
 JIGSAWS_ROOT = ROOT_DIR / "JIGSAWS"
 
 MODEL_PATH = (
-    ROOT_DIR
+    PROJECT_DIR
     / "models"
     / "jigsaws_r3d18_best.pth"
 )
@@ -90,21 +91,13 @@ OUTPUT_DIR.mkdir(
 # FIND VIDEO
 # ==================================================
 
-video_files = list(
-    JIGSAWS_ROOT.rglob(
-        f"{TRIAL_NAME}_capture1.avi"
-    )
-)
+VIDEO_PATH = PROJECT_DIR / "video" / f"{TRIAL_NAME}_capture1.avi"
 
+print("Looking for video at:", VIDEO_PATH, flush=True)
 
-if len(video_files) == 0:
-
-    raise FileNotFoundError(
-        f"Could not find video for {TRIAL_NAME}"
-    )
-
-
-VIDEO_PATH = video_files[0]
+if not VIDEO_PATH.is_file():
+    print("Video files in that folder:", [p.name for p in VIDEO_PATH.parent.glob("*.avi")])
+    raise FileNotFoundError(f"Video file missing: {VIDEO_PATH}")
 
 
 OUTPUT_VIDEO = (

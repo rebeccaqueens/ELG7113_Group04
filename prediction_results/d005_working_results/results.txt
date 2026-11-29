@@ -1,0 +1,67 @@
+correctly run 80% D005 
+Saved 114 predictions to C:\Users\rrebe\OneDrive - University of Ottawa\Documents\GitHub\ELG7113_Group04\prediction_results\Suturing_B001_continuous_predictions.csv
+Annotated video: C:\Users\rrebe\OneDrive - University of Ottawa\Documents\GitHub\ELG7113_Group04\prediction_results\Suturing_B001_continuous_prediction.mp4
+Total paired frames attempted: 308
+
+Paired frames rejected (both arms held): 0
+
+Left arm:
+Total IK attempts: 305
+Frames moved: 308
+Frames with no acceptable IK: 0
+Frames held because the other arm failed: 0
+Mean position error: 0.012 mm
+Maximum position error: 0.821 mm
+Location of maximum position error: gesture G8
+Mean orientation error: 0.001 degrees
+Frames with clipped joint targets: 11
+
+Right arm:
+Total IK attempts: 305
+Frames moved: 308
+Frames with no acceptable IK: 0
+Frames held because the other arm failed: 0
+Mean position error: 0.023 mm
+Maximum position error: 0.875 mm
+Location of maximum position error: gesture G1
+Mean orientation error: 0.001 degrees
+Frames with clipped joint targets: 19
+Total runtime: 5.52 minutes
+Gripper angles are present in the CSVs; this model's grippers are not actuated here.
+
+Left arm:
+Total IK attempts: 305
+Frames moved: 308
+Frames with no acceptable IK: 0
+Frames held because the other arm failed: 0
+Mean position error: 0.012 mm
+Maximum position error: 0.821 mm
+Location of maximum position error: gesture G8
+Mean orientation error: 0.001 degrees
+Frames with clipped joint targets: 11
+
+Right arm:
+Total IK attempts: 305
+Frames moved: 308
+Frames with no acceptable IK: 0
+Frames held because the other arm failed: 0
+Mean position error: 0.023 mm
+Maximum position error: 0.875 mm
+Location of maximum position error: gesture G1
+Mean orientation error: 0.001 degrees
+Frames with clipped joint targets: 19
+
+LEFT ARM — RESULTS BY GESTURE
+Gesture    Requested   Executed   Accepted (%)   Mean pos (mm)   Mean ori (deg)
+-------------------------------------------------------------------------------
+G1                57         57          100.0           0.019            0.001
+G8               189        189          100.0           0.009            0.000
+G9                62         62          100.0           0.013            0.001
+
+RIGHT ARM — RESULTS BY GESTURE
+Gesture    Requested   Executed   Accepted (%)   Mean pos (mm)   Mean ori (deg)
+-------------------------------------------------------------------------------
+G1                57         57          100.0           0.017            0.002
+G8               189        189          100.0           0.005            0.000
+G9                62         62          100.0           0.085            0.002
+Simulation video saved to: C:\Users\rrebe\OneDrive - University of Ottawa\Documents\GitHub\ELG7113_Group04\prediction_results\pybullet_simulation.mp4

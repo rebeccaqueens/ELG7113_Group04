@@ -2,7 +2,7 @@ from contextlib import closing
 from queue import Queue
 from threading import Event, Thread 
 
-MIN_CONFIDENCE_PERCENT = 25.0 # what percent confidence is sent to the robotic simulation 
+MIN_CONFIDENCE_PERCENT = 50.0 # what percent confidence is sent to the robotic simulation 
 
 
 def gesture_requests(predictions, minimum_confidence=MIN_CONFIDENCE_PERCENT):
@@ -12,6 +12,9 @@ def gesture_requests(predictions, minimum_confidence=MIN_CONFIDENCE_PERCENT):
 
     last_sent = None
     for label, frame, seconds, confidence in predictions:
+        if label == "G3": # temporarity skip gesture 3 as it cannot compute very well in this robotic simulation 
+            continue
+        
         if not confidence >= minimum_confidence or label == last_sent:
             continue
 
