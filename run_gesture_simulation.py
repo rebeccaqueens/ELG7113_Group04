@@ -12,8 +12,7 @@ def gesture_requests(predictions, minimum_confidence=MIN_CONFIDENCE_PERCENT):
 
     last_sent = None
     for label, frame, seconds, confidence in predictions:
-        if label == "G3": # temporarity skip gesture 3 as it cannot compute very well in this robotic simulation 
-            continue
+        
         
         if not confidence >= minimum_confidence or label == last_sent:
             continue

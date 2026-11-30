@@ -910,8 +910,6 @@ def run(gesture_requests, report_result):
 
         print("Total paired frames attempted:", attempted_frames)
         print("\nPaired frames rejected (both arms held):", paired_rejections)
-        print_summary(left, labels)
-        print_summary(right, labels)
         print(f"Total runtime: {(time.perf_counter() - runtime_start)/60:.2f} minutes")
         print("Gripper angles are present in the CSVs; this model's grippers are not actuated here.")
 
